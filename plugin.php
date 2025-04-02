@@ -84,7 +84,7 @@ function books_display_books() {
     ob_start();
 
     if ($query->have_posts()) {
-        echo '<div class="books-list">';
+        echo '<div class="books-grid">';
         while ($query->have_posts()) {
             $query->the_post();
 
@@ -94,8 +94,8 @@ function books_display_books() {
             $year = get_post_meta(get_the_ID(), '_book_year', true);
             $recommendation = books_fetch_recommendation($title);
 
-            echo '<div class="book">';
-            echo '<h2>' . esc_html($title) . '</h2>';
+            echo '<div class="book-card">';
+            echo '<h3>' . esc_html($title) . '</h3>';
 
             if (!empty($author)) {
                 echo '<p><strong>Author:</strong> ' . esc_html($author) . '</p>';
@@ -110,7 +110,7 @@ function books_display_books() {
             }
 
             if (!empty($recommendation)) {
-                echo '<p><strong>Recommendation:</strong> ' . esc_html($recommendation) . '</p>';
+                echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
             }
 
             echo '</div>';
@@ -123,4 +123,5 @@ function books_display_books() {
 
     return ob_get_clean();
 }
+
 add_shortcode('display_books', 'books_display_books');
