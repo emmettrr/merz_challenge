@@ -34,14 +34,30 @@ function books_render_meta_box($post) {
     $author = get_post_meta($post->ID, '_book_author', true);
     $year = get_post_meta($post->ID, '_book_year', true);
     ?>
-    <label for="book_genre">Genre:</label>
-    <input type="text" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
+    <p>
+        <label for="book_genre">Genre:</label><br>
+        <input type="text" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
+    </p>
+    <p>
+        <label for="book_author">Author:</label><br>
+        <input type="text" name="book_author" value="<?php echo esc_attr($author); ?>" style="width: 100%;" />
+    </p>
+    <p>
+        <label for="book_year">Year Published:</label><br>
+        <input type="number" name="book_year" value="<?php echo esc_attr($year); ?>" style="width: 100%;" />
+    </p>
     <?php
 }
 
 function books_save_meta_box($post_id) {
     if (array_key_exists('book_genre', $_POST)) {
         update_post_meta($post_id, '_book_genre', sanitize_text_field($_POST['book_genre']));
+    }
+    if (array_key_exists('book_author', $_POST)) {
+        update_post_meta($post_id, '_book_author', sanitize_text_field($_POST['book_author']));
+    }
+    if (array_key_exists('book_year', $_POST)) {
+        update_post_meta($post_id, '_book_year', intval($_POST['book_year']));
     }
 }
 add_action('save_post', 'books_save_meta_box');
