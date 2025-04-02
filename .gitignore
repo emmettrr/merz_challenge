@@ -1,0 +1,27 @@
+# System files
+.DS_Store
+Thumbs.db
+
+# IDE/editor configs
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS junk
+ehthumbs.db
+Icon?
+__MACOSX/
+
+# Node/npm stuff (if you ever use tools like gulp or webpack)
+node_modules/
+npm-debug.log
+
+# Composer (if you ever use it)
+vendor/
+composer.lock
+
+# Environment/config files
+.env
+.env.local
