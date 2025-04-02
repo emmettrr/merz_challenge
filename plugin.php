@@ -124,4 +124,9 @@ function books_display_books() {
     return ob_get_clean();
 }
 
+function books_plugin_enqueue_styles() {
+    wp_enqueue_style('books-plugin-style', plugin_dir_url(__FILE__) . 'style.css');
+}
+add_action('wp_enqueue_scripts', 'books_plugin_enqueue_styles');
+
 add_shortcode('display_books', 'books_display_books');
