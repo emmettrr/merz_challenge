@@ -87,19 +87,38 @@ function books_display_books() {
         echo '<div class="books-list">';
         while ($query->have_posts()) {
             $query->the_post();
+
+            $title = get_the_title();
             $genre = get_post_meta(get_the_ID(), '_book_genre', true);
-            $recommendation = books_fetch_recommendation(get_the_title());
+            $author = get_post_meta(get_the_ID(), '_book_author', true);
+            $year = get_post_meta(get_the_ID(), '_book_year', true);
+            $recommendation = books_fetch_recommendation($title);
 
             echo '<div class="book">';
-            echo '<h2>' . get_the_title() . '</h2>';
-            echo '<p>Genre: ' . esc_html($genre) . '</p>';
-            echo '<p>Recommendation: ' . esc_html($recommendation) . '</p>';
+            echo '<h2>' . esc_html($title) . '</h2>';
+
+            if (!empty($author)) {
+                echo '<p><strong>Author:</strong> ' . esc_html($author) . '</p>';
+            }
+
+            if (!empty($genre)) {
+                echo '<p><strong>Genre:</strong> ' . esc_html($genre) . '</p>';
+            }
+
+            if (!empty($year)) {
+                echo '<p><strong>Year Published:</strong> ' . esc_html($year) . '</p>';
+            }
+
+            if (!empty($recommendation)) {
+                echo '<p><strong>Recommendation:</strong> ' . esc_html($recommendation) . '</p>';
+            }
+
             echo '</div>';
         }
         echo '</div>';
         wp_reset_postdata();
     } else {
-        echo 'No books found.';
+        echo '<p>No books found.</p>';
     }
 
     return ob_get_clean();
