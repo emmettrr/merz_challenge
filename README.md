@@ -16,7 +16,7 @@ This plugin creates a custom post type called "Books" in WordPress. It allows us
 
 ## Setup Instructions
 
-1. Copy the `books-plugin` folder into the `wp-content/plugins/` directory of your WordPress installation.
+1. Copy the `merz-challenge` folder into the `wp-content/plugins/` directory of your WordPress installation.
 2. Ensure the main plugin file is named `plugin.php`.
 3. Log into the WordPress admin dashboard and activate "Books Plugin" under the Plugins menu.
 4. Use the "Books" menu in the admin area to add new books.
