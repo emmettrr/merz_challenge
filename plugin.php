@@ -43,3 +43,19 @@ function books_save_meta_box($post_id) {
     }
 }
 add_action('save_post', 'books_save_meta_box');
+
+// 3. Call Laravel Microservice to Get Book Recommendation
+function books_fetch_recommendation($book_name) {
+    $url = 'http://127.0.0.1:8000/api/recommendation?title=' . urlencode($book_name);
+
+    $response = wp_remote_get($url);
+
+    if (is_wp_error($response)) {
+        return 'No recommendation available.';
+    }
+
+    $body = wp_remote_retrieve_body($response);
+    $data = json_decode($body, true);
+
+    return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
+}
