@@ -31,6 +31,8 @@ add_action('add_meta_boxes', 'books_add_meta_boxes');
 
 function books_render_meta_box($post) {
     $genre = get_post_meta($post->ID, '_book_genre', true);
+    $author = get_post_meta($post->ID, '_book_author', true);
+    $year = get_post_meta($post->ID, '_book_year', true);
     ?>
     <label for="book_genre">Genre:</label>
     <input type="text" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
