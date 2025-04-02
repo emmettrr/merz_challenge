@@ -95,6 +95,7 @@ function books_display_books() {
             $recommendation = books_fetch_recommendation($title);
 
             echo '<div class="book-card">';
+            echo '<img src="https://covers.openlibrary.org/b/title/' . urlencode($title) . '-M.jpg" alt="' . esc_attr($title) . ' cover" />';
             echo '<h3>' . esc_html($title) . '</h3>';
 
             if (!empty($author)) {
