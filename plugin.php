@@ -59,3 +59,31 @@ function books_fetch_recommendation($book_name) {
 
     return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
 }
+
+// 4. Display Books with Recommendation on Front End
+function books_display_books() {
+    $query = new WP_Query(['post_type' => 'book']);
+    ob_start();
+
+    if ($query->have_posts()) {
+        echo '<div class="books-list">';
+        while ($query->have_posts()) {
+            $query->the_post();
+            $genre = get_post_meta(get_the_ID(), '_book_genre', true);
+            $recommendation = books_fetch_recommendation(get_the_title());
+
+            echo '<div class="book">';
+            echo '<h2>' . get_the_title() . '</h2>';
+            echo '<p>Genre: ' . esc_html($genre) . '</p>';
+            echo '<p>Recommendation: ' . esc_html($recommendation) . '</p>';
+            echo '</div>';
+        }
+        echo '</div>';
+        wp_reset_postdata();
+    } else {
+        echo 'No books found.';
+    }
+
+    return ob_get_clean();
+}
+add_shortcode('display_books', 'books_display_books');
