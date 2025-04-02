@@ -89,13 +89,19 @@ function books_display_books() {
             $query->the_post();
 
             $title = get_the_title();
+            $cover_url = get_book_cover_url($title);
+
             $genre = get_post_meta(get_the_ID(), '_book_genre', true);
             $author = get_post_meta(get_the_ID(), '_book_author', true);
             $year = get_post_meta(get_the_ID(), '_book_year', true);
             $recommendation = books_fetch_recommendation($title);
 
             echo '<div class="book-card">';
-            echo '<img src="https://covers.openlibrary.org/b/title/' . urlencode($title) . '-M.jpg" alt="' . esc_attr($title) . ' cover" />';
+
+            if (!empty($cover_url)) {
+                echo '<img src="' . esc_url($cover_url) . '" alt="' . esc_attr($title) . ' cover" style="width:100%; height:auto; margin-bottom:10px;" />';
+            }
+
             echo '<h3>' . esc_html($title) . '</h3>';
 
             if (!empty($author)) {
@@ -123,6 +129,26 @@ function books_display_books() {
     }
 
     return ob_get_clean();
+}
+
+
+function get_book_cover_url($title) {
+    $search_url = 'https://openlibrary.org/search.json?title=' . urlencode($title);
+    $response = wp_remote_get($search_url);
+
+    if (is_wp_error($response)) {
+        return '';
+    }
+
+    $body = wp_remote_retrieve_body($response);
+    $data = json_decode($body, true);
+
+    if (!empty($data['docs'][0]['cover_i'])) {
+        $cover_id = $data['docs'][0]['cover_i'];
+        return "https://covers.openlibrary.org/b/id/{$cover_id}-M.jpg";
+    }
+
+    return '';
 }
 
 function books_plugin_enqueue_styles() {
