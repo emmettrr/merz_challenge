@@ -15,7 +15,7 @@ function books_register_post_type() {
         ],
         'public' => true,
         'has_archive' => true,
-        'supports' => ['title', 'editor', 'thumbnail'],
+        'supports' => ['title', 'editor'],
         'menu_position' => 5,
         'show_in_rest' => true,
     ]);
@@ -63,27 +63,7 @@ function books_save_meta_box($post_id) {
 }
 add_action('save_post', 'books_save_meta_box');
 
-// 3. Fetch Book Cover from Open Library
-function get_book_cover_url($title) {
-    $search_url = 'https://openlibrary.org/search.json?title=' . urlencode($title);
-    $response = wp_remote_get($search_url);
-
-    if (is_wp_error($response)) {
-        return '';
-    }
-
-    $body = wp_remote_retrieve_body($response);
-    $data = json_decode($body, true);
-
-    if (!empty($data['docs'][0]['cover_i'])) {
-        $cover_id = $data['docs'][0]['cover_i'];
-        return "https://covers.openlibrary.org/b/id/{$cover_id}-M.jpg";
-    }
-
-    return '';
-}
-
-// 4. Call Laravel Microservice to Get Book Recommendation
+// 3. Call Laravel Microservice to Get Book Recommendation
 function books_fetch_recommendation($book_name) {
     $url = 'http://127.0.0.1:8000/api/recommendation?title=' . urlencode($book_name);
 
@@ -99,7 +79,7 @@ function books_fetch_recommendation($book_name) {
     return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
 }
 
-// 5. Display Books in Cards with Cover on Left
+// 4. Display Books in Clean Card Layout (No Cover)
 function books_display_books() {
     $query = new WP_Query(['post_type' => 'book']);
     ob_start();
@@ -110,21 +90,12 @@ function books_display_books() {
             $query->the_post();
 
             $title = get_the_title();
-            $cover_url = get_book_cover_url($title);
             $genre = get_post_meta(get_the_ID(), '_book_genre', true);
             $author = get_post_meta(get_the_ID(), '_book_author', true);
             $year = get_post_meta(get_the_ID(), '_book_year', true);
             $recommendation = books_fetch_recommendation($title);
 
             echo '<div class="book-card">';
-
-            if (!empty($cover_url)) {
-                echo '<div class="book-cover">';
-                echo '<img src="' . esc_url($cover_url) . '" alt="' . esc_attr($title) . ' cover" />';
-                echo '</div>';
-            }
-
-            echo '<div class="book-info">';
             echo '<h3>' . esc_html($title) . '</h3>';
 
             if (!empty($author)) {
@@ -143,7 +114,6 @@ function books_display_books() {
                 echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
             }
 
-            echo '</div>'; // .book-info
             echo '</div>'; // .book-card
         }
         echo '</div>';
@@ -156,7 +126,7 @@ function books_display_books() {
 }
 add_shortcode('display_books', 'books_display_books');
 
-// 6. Enqueue Styles
+// 5. Enqueue Styles
 function books_plugin_enqueue_styles() {
     wp_enqueue_style('books-plugin-style', plugin_dir_url(__FILE__) . 'style.css');
 }
