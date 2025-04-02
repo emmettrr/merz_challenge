@@ -84,45 +84,36 @@ function books_display_books() {
     ob_start();
 
     if ($query->have_posts()) {
-        echo '<div class="books-grid">';
-        while ($query->have_posts()) {
-            $query->the_post();
+        echo '<div class="book-card">';
 
-            $title = get_the_title();
-            $cover_url = get_book_cover_url($title);
-
-            $genre = get_post_meta(get_the_ID(), '_book_genre', true);
-            $author = get_post_meta(get_the_ID(), '_book_author', true);
-            $year = get_post_meta(get_the_ID(), '_book_year', true);
-            $recommendation = books_fetch_recommendation($title);
-
-            echo '<div class="book-card">';
-
-            if (!empty($cover_url)) {
-                echo '<img src="' . esc_url($cover_url) . '" alt="' . esc_attr($title) . ' cover" style="width:100%; height:auto; margin-bottom:10px;" />';
-            }
-
-            echo '<h3>' . esc_html($title) . '</h3>';
-
-            if (!empty($author)) {
-                echo '<p><strong>Author:</strong> ' . esc_html($author) . '</p>';
-            }
-
-            if (!empty($genre)) {
-                echo '<p><strong>Genre:</strong> ' . esc_html($genre) . '</p>';
-            }
-
-            if (!empty($year)) {
-                echo '<p><strong>Year Published:</strong> ' . esc_html($year) . '</p>';
-            }
-
-            if (!empty($recommendation)) {
-                echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
-            }
-
+        if (!empty($cover_url)) {
+            echo '<div class="book-cover">';
+            echo '<img src="' . esc_url($cover_url) . '" alt="' . esc_attr($title) . ' cover" />';
             echo '</div>';
         }
-        echo '</div>';
+
+        echo '<div class="book-info">';
+        echo '<h3>' . esc_html($title) . '</h3>';
+
+        if (!empty($author)) {
+            echo '<p><strong>Author:</strong> ' . esc_html($author) . '</p>';
+        }
+
+        if (!empty($genre)) {
+            echo '<p><strong>Genre:</strong> ' . esc_html($genre) . '</p>';
+        }
+
+        if (!empty($year)) {
+            echo '<p><strong>Year Published:</strong> ' . esc_html($year) . '</p>';
+        }
+
+        if (!empty($recommendation)) {
+            echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
+        }
+
+        echo '</div>'; // .book-info
+        echo '</div>'; // .book-card
+
         wp_reset_postdata();
     } else {
         echo '<p>No books found.</p>';
