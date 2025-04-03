@@ -70,14 +70,18 @@ function books_fetch_recommendation($book_name) {
     $response = wp_remote_get($url);
 
     if (is_wp_error($response)) {
-        return 'No recommendation available.';
+        error_log('WP ERROR: ' . $response->get_error_message());
+        return 'No recommendation available (API error)';
     }
 
     $body = wp_remote_retrieve_body($response);
     $data = json_decode($body, true);
 
+    error_log('RESPONSE BODY: ' . $body); // <-- Add this for debugging
+
     return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
 }
+
 
 // 4. Display Books in Clean Card Layout (No Cover)
 function books_display_books() {
