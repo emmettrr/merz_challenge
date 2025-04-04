@@ -77,7 +77,7 @@ function books_fetch_recommendation($book_name) {
     $body = wp_remote_retrieve_body($response);
     $data = json_decode($body, true);
 
-    error_log('RESPONSE BODY: ' . $body); // <-- Add this for debugging
+    error_log('RESPONSE BODY: ' . $body); //
 
     return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
 }
@@ -118,7 +118,7 @@ function books_display_books() {
                 echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
             }
 
-            echo '</div>'; // .book-card
+            echo '</div>';
         }
         echo '</div>';
         wp_reset_postdata();
