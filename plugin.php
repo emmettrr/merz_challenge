@@ -95,7 +95,6 @@ function books_fetch_recommendation($book_name) {
     return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
 }
 
-
 // 4. Display Books in Clean Card Layout
 function books_display_books() {
     $query = new WP_Query(['post_type' => 'book']);
