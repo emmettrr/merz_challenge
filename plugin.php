@@ -6,6 +6,8 @@ Version: 1.0
 Author: Emmett Rushin
 */
 
+load_plugin_textdomain('books-plugin', false, dirname(plugin_basename(__FILE__)) . '/languages');
+
 // 1. Register Custom Post Type: "Book"
 function books_register_post_type() {
     register_post_type('book', [
@@ -29,38 +31,49 @@ function books_add_meta_boxes() {
 add_action('add_meta_boxes', 'books_add_meta_boxes');
 
 function books_render_meta_box($post) {
-    $genre = get_post_meta($post->ID, '_book_genre', true);
+    $genre  = get_post_meta($post->ID, '_book_genre', true);
     $author = get_post_meta($post->ID, '_book_author', true);
-    $year = get_post_meta($post->ID, '_book_year', true);
+    $year   = get_post_meta($post->ID, '_book_year', true);
+
+    wp_nonce_field('books_save_meta_box', 'books_meta_box_nonce');
     ?>
     <p>
-        <label for="book_genre">Genre:</label><br>
-        <input type="text" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
+        <label for="book_genre"><?php echo esc_html__('Genre:', 'books-plugin'); ?></label><br>
+        <input type="text" id="book_genre" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
     </p>
     <p>
-        <label for="book_author">Author:</label><br>
-        <input type="text" name="book_author" value="<?php echo esc_attr($author); ?>" style="width: 100%;" />
+        <label for="book_author"><?php echo esc_html__('Author:', 'books-plugin'); ?></label><br>
+        <input type="text" id="book_author" name="book_author" value="<?php echo esc_attr($author); ?>" style="width: 100%;" />
     </p>
     <p>
-        <label for="book_year">Year Published:</label><br>
-        <input type="number" name="book_year" value="<?php echo esc_attr($year); ?>" style="width: 100%;" />
+        <label for="book_year"><?php echo esc_html__('Year Published:', 'books-plugin'); ?></label><br>
+        <input type="number" id="book_year" name="book_year" value="<?php echo esc_attr($year); ?>" style="width: 100%;" />
     </p>
     <?php
 }
 
 function books_save_meta_box($post_id) {
-    if (array_key_exists('book_genre', $_POST)) {
+    if (!isset($_POST['books_meta_box_nonce']) || 
+        !wp_verify_nonce($_POST['books_meta_box_nonce'], 'books_save_meta_box')) {
+        return;
+    }
+
+    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
+    if (!current_user_can('edit_post', $post_id)) return;
+
+    if (isset($_POST['book_genre'])) {
         update_post_meta($post_id, '_book_genre', sanitize_text_field($_POST['book_genre']));
     }
 
-    if (array_key_exists('book_author', $_POST)) {
+    if (isset($_POST['book_author'])) {
         update_post_meta($post_id, '_book_author', sanitize_text_field($_POST['book_author']));
     }
 
-    if (array_key_exists('book_year', $_POST)) {
+    if (isset($_POST['book_year'])) {
         update_post_meta($post_id, '_book_year', intval($_POST['book_year']));
     }
 }
+
 add_action('save_post', 'books_save_meta_box');
 
 // 3. Call Laravel Microservice to Get Book Recommendation
