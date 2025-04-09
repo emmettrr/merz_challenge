@@ -38,9 +38,20 @@ function books_render_meta_box($post) {
     wp_nonce_field('books_save_meta_box', 'books_meta_box_nonce');
     ?>
     <p>
-        <label for="book_genre"><?php echo esc_html__('Genre:', 'books-plugin'); ?></label><br>
-        <input type="text" id="book_genre" name="book_genre" value="<?php echo esc_attr($genre); ?>" style="width: 100%;" />
-    </p>
+    <label for="book_genre"><?php echo esc_html__('Genre:', 'books-plugin'); ?></label><br>
+    <select id="book_genre" name="book_genre" style="width: 100%;">
+        <?php
+        $genres = [
+            'Fantasy', 'Science Fiction', 'Mystery', 'Thriller', 'Romance', 'Historical Fiction',
+            'Horror', 'Non-Fiction', 'Biography', 'Self-Help', 'Young Adult', 'Children’s'
+        ];
+
+        foreach ($genres as $g) {
+            echo '<option value="' . esc_attr($g) . '"' . selected($genre, $g, false) . '>' . esc_html($g) . '</option>';
+        }
+        ?>
+    </select>
+</p>
     <p>
         <label for="book_author"><?php echo esc_html__('Author:', 'books-plugin'); ?></label><br>
         <input type="text" id="book_author" name="book_author" value="<?php echo esc_attr($author); ?>" style="width: 100%;" />
