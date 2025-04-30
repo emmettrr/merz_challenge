@@ -31,49 +31,42 @@ function books_add_meta_boxes() {
 add_action('add_meta_boxes', 'books_add_meta_boxes');
 
 function books_render_meta_box($post) {
-    $genre  = get_post_meta($post->ID, '_book_genre', true);
+    $selected_genres = get_post_meta($post->ID, '_book_genres', true);
+    if (!is_array($selected_genres)) {
+        $selected_genres = [];
+    }
+
+    $all_genres = [
+        'Fantasy', 'Science Fiction', 'Romance', 'Mystery', 'Thriller',
+        'Historical', 'Non-Fiction', 'Young Adult', 'Horror', 'Biography'
+    ];
+
+    echo '<p><label for="book_genres">Genres:</label><br>';
+    echo '<select name="book_genres[]" multiple style="width: 100%; height: 100px;">';
+
+    foreach ($all_genres as $genre) {
+        $selected = in_array($genre, $selected_genres) ? 'selected' : '';
+        echo '<option value="' . esc_attr($genre) . '" ' . $selected . '>' . esc_html($genre) . '</option>';
+    }
+
+    echo '</select></p>';
+
     $author = get_post_meta($post->ID, '_book_author', true);
-    $year   = get_post_meta($post->ID, '_book_year', true);
+    $year = get_post_meta($post->ID, '_book_year', true);
 
-    wp_nonce_field('books_save_meta_box', 'books_meta_box_nonce');
-    ?>
-    <p>
-    <label for="book_genre"><?php echo esc_html__('Genre:', 'books-plugin'); ?></label><br>
-    <select id="book_genre" name="book_genre" style="width: 100%;">
-        <?php
-        $genres = [
-            'Fantasy', 'Science Fiction', 'Mystery', 'Thriller', 'Romance', 'Historical Fiction',
-            'Horror', 'Non-Fiction', 'Biography', 'Self-Help', 'Young Adult', 'Children’s'
-        ];
+    echo '<p><label for="book_author">Author:</label><br>';
+    echo '<input type="text" name="book_author" value="' . esc_attr($author) . '" style="width: 100%;" /></p>';
 
-        foreach ($genres as $g) {
-            echo '<option value="' . esc_attr($g) . '"' . selected($genre, $g, false) . '>' . esc_html($g) . '</option>';
-        }
-        ?>
-    </select>
-</p>
-    <p>
-        <label for="book_author"><?php echo esc_html__('Author:', 'books-plugin'); ?></label><br>
-        <input type="text" id="book_author" name="book_author" value="<?php echo esc_attr($author); ?>" style="width: 100%;" />
-    </p>
-    <p>
-        <label for="book_year"><?php echo esc_html__('Year Published:', 'books-plugin'); ?></label><br>
-        <input type="number" id="book_year" name="book_year" value="<?php echo esc_attr($year); ?>" style="width: 100%;" />
-    </p>
-    <?php
+    echo '<p><label for="book_year">Year Published:</label><br>';
+    echo '<input type="number" name="book_year" value="' . esc_attr($year) . '" style="width: 100%;" /></p>';
 }
 
 function books_save_meta_box($post_id) {
-    if (!isset($_POST['books_meta_box_nonce']) || 
-        !wp_verify_nonce($_POST['books_meta_box_nonce'], 'books_save_meta_box')) {
-        return;
-    }
-
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
-    if (!current_user_can('edit_post', $post_id)) return;
-
-    if (isset($_POST['book_genre'])) {
-        update_post_meta($post_id, '_book_genre', sanitize_text_field($_POST['book_genre']));
+    if (isset($_POST['book_genres']) && is_array($_POST['book_genres'])) {
+        $genres = array_map('sanitize_text_field', $_POST['book_genres']);
+        update_post_meta($post_id, '_book_genres', $genres);
+    } else {
+        delete_post_meta($post_id, '_book_genres');
     }
 
     if (isset($_POST['book_author'])) {
@@ -117,7 +110,8 @@ function books_display_books() {
             $query->the_post();
 
             $title = get_the_title();
-            $genre = get_post_meta(get_the_ID(), '_book_genre', true);
+            $genres = get_post_meta(get_the_ID(), '_book_genres', true);
+            $genre_text = is_array($genres) ? implode(', ', $genres) : '';
             $author = get_post_meta(get_the_ID(), '_book_author', true);
             $year = get_post_meta(get_the_ID(), '_book_year', true);
             $recommendation = books_fetch_recommendation($title);
@@ -132,6 +126,10 @@ function books_display_books() {
             if (!empty($genre)) {
                 echo '<p><strong>Genre:</strong> ' . esc_html($genre) . '</p>';
             }
+
+            if (!empty($genre_text)) {
+                echo '<p><strong>Genres:</strong> ' . esc_html($genre_text) . '</p>';
+            }            
 
             if (!empty($year)) {
                 echo '<p><strong>Year Published:</strong> ' . esc_html($year) . '</p>';
