@@ -82,7 +82,7 @@ add_action('save_post', 'books_save_meta_box');
 
 // 3. Call Laravel Microservice to Get Book Recommendation
 function books_fetch_recommendation($book_name) {
-    $url = 'https://b2f9-174-99-103-62.ngrok-free.app/api/recommendation?title=' . urlencode($book_name);
+    $url = 'https://05fe-174-99-103-62.ngrok-free.app/api/recommendation?title=' . urlencode($book_name);
 
     $response = wp_remote_get($url);
 
