@@ -10,14 +10,16 @@
 .book-card {
   perspective: 1000px;
   width: 100%;
-  height: auto;
   position: relative;
+  height: 360px; /* reduced height */
 }
 
 .card-inner {
   width: 100%;
+  height: 100%;
   transform-style: preserve-3d;
   transition: transform 0.8s;
+  position: relative;
 }
 
 .book-card.flipped .card-inner {
@@ -27,8 +29,10 @@
 .card-front,
 .card-back {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
   backface-visibility: hidden;
   background: #fff;
   border: 1px solid #ddd;
@@ -49,7 +53,7 @@
 
 .book-cover {
   width: 100%;
-  aspect-ratio: 2 / 3;
+  height: 180px; /* reduced height */
   background-size: cover;
   background-position: center;
   border-radius: 4px;
@@ -64,7 +68,9 @@
 
 @media (max-width: 600px) {
   .book-cover {
-    aspect-ratio: auto;
-    height: auto;
+    height: 160px;
+  }
+  .book-card {
+    height: 380px;
   }
 }
