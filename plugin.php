@@ -2,7 +2,7 @@
 /*
 Plugin Name: Books Plugin
 Description: Manage and display books with meta fields, API recommendations, and card flip UI.
-Version: 2.0
+Version: 2.1
 Author: Emmett Rushin
 */
 
@@ -67,6 +67,32 @@ function books_fetch_recommendation($title) {
     return $data['recommendation'];
 }
 
+// Cover fetch from Open Library
+function books_fetch_cover_url($title) {
+    $cache_key = 'book_cover_' . md5($title);
+    if ($cached = get_transient($cache_key)) return $cached;
+
+    $search_url = 'https://openlibrary.org/search.json?title=' . urlencode($title);
+    $response = wp_remote_get($search_url);
+
+    if (is_wp_error($response)) {
+        error_log('Cover API error: ' . $response->get_error_message());
+        return plugin_dir_url(__FILE__) . 'assets/default-cover.jpg';
+    }
+
+    $body = wp_remote_retrieve_body($response);
+    $data = json_decode($body, true);
+
+    if (!empty($data['docs'][0]['cover_i'])) {
+        $cover_id = $data['docs'][0]['cover_i'];
+        $cover_url = "https://covers.openlibrary.org/b/id/{$cover_id}-M.jpg";
+        set_transient($cache_key, $cover_url, WEEK_IN_SECONDS);
+        return $cover_url;
+    }
+
+    return plugin_dir_url(__FILE__) . 'assets/default-cover.jpg';
+}
+
 // Shortcode Display
 add_shortcode('display_books', function () {
     $query = new WP_Query(['post_type' => 'book']);
@@ -82,10 +108,7 @@ add_shortcode('display_books', function () {
             $genres = get_post_meta($id, '_book_genres', true);
             $summary = get_post_meta($id, '_book_summary', true);
             $recommendation = books_fetch_recommendation($title);
-
-            $clean_title = preg_replace('/[^A-Za-z0-9 ]/', '', $title);
-            $cover_text = urlencode(mb_substr($clean_title, 0, 30));
-            $cover_url = "https://via.placeholder.com/150x220?text={$cover_text}";
+            $cover_url = books_fetch_cover_url($title);
 
             echo '<div class="book-card">';
             echo '<div class="card-inner">';
@@ -108,7 +131,7 @@ add_shortcode('display_books', function () {
     return ob_get_clean();
 });
 
-// Enqueue styles
+// Enqueue styles and script
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('books-plugin-style', plugin_dir_url(__FILE__) . 'style.css');
     wp_enqueue_script('books-flip-script', plugin_dir_url(__FILE__) . 'flip.js', [], null, true);
