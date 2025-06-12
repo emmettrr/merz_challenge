@@ -1,19 +1,20 @@
 <?php
 /*
 Plugin Name: Books Plugin
-Description: Manage and display books with external microservice integration.
-Version: 1.0
+Description: Manage and display books with meta fields, API recommendations, and card flip UI.
+Version: 2.0
 Author: Emmett Rushin
 */
 
+// Load text domain for i18n
 load_plugin_textdomain('books-plugin', false, dirname(plugin_basename(__FILE__)) . '/languages');
 
-// 1. Register Custom Post Type: "Book"
-function books_register_post_type() {
+// Register Custom Post Type
+add_action('init', function () {
     register_post_type('book', [
         'labels' => [
-            'name' => 'Books',
-            'singular_name' => 'Book',
+            'name' => __('Books', 'books-plugin'),
+            'singular_name' => __('Book', 'books-plugin'),
         ],
         'public' => true,
         'has_archive' => true,
@@ -21,138 +22,89 @@ function books_register_post_type() {
         'menu_position' => 5,
         'show_in_rest' => true,
     ]);
-}
-add_action('init', 'books_register_post_type');
+});
 
-// 2. Add Custom Meta Boxes (Genre, Author, Year)
-function books_add_meta_boxes() {
-    add_meta_box('book_details', 'Book Details', 'books_render_meta_box', 'book', 'normal', 'default');
-}
-add_action('add_meta_boxes', 'books_add_meta_boxes');
+// Meta Box
+add_action('add_meta_boxes', function () {
+    add_meta_box('book_details', __('Book Details', 'books-plugin'), function ($post) {
+        wp_nonce_field('save_book_details', 'book_details_nonce');
+        $genres = get_post_meta($post->ID, '_book_genres', true) ?: [];
+        $author = get_post_meta($post->ID, '_book_author', true);
+        $year = get_post_meta($post->ID, '_book_year', true);
+        $summary = get_post_meta($post->ID, '_book_summary', true);
+        $all_genres = ['Fantasy', 'Sci-Fi', 'Romance', 'Mystery', 'Thriller', 'Historical', 'Non-Fiction', 'YA', 'Horror', 'Bio'];
 
-function books_render_meta_box($post) {
-    $selected_genres = get_post_meta($post->ID, '_book_genres', true);
-    if (!is_array($selected_genres)) {
-        $selected_genres = [];
-    }
+        echo '<p><label>' . __('Genres', 'books-plugin') . '</label><br><select name="book_genres[]" multiple style="width:100%;height:100px;">';
+        foreach ($all_genres as $g) echo '<option value="' . esc_attr($g) . '" ' . (in_array($g, $genres) ? 'selected' : '') . '>' . esc_html($g) . '</option>';
+        echo '</select></p>';
+        echo '<p><label>' . __('Author', 'books-plugin') . '</label><br><input type="text" name="book_author" value="' . esc_attr($author) . '" style="width:100%"/></p>';
+        echo '<p><label>' . __('Year Published', 'books-plugin') . '</label><br><input type="number" name="book_year" value="' . esc_attr($year) . '" style="width:100%"/></p>';
+        echo '<p><label>' . __('Summary', 'books-plugin') . '</label><br><textarea name="book_summary" rows="4" style="width:100%">' . esc_textarea($summary) . '</textarea></p>';
+    }, 'book');
+});
 
-    $all_genres = [
-        'Fantasy', 'Science Fiction', 'Romance', 'Mystery', 'Thriller',
-        'Historical', 'Non-Fiction', 'Young Adult', 'Horror', 'Biography'
-    ];
+add_action('save_post', function ($post_id) {
+    if (!isset($_POST['book_details_nonce']) || !wp_verify_nonce($_POST['book_details_nonce'], 'save_book_details')) return;
+    update_post_meta($post_id, '_book_genres', array_map('sanitize_text_field', $_POST['book_genres'] ?? []));
+    update_post_meta($post_id, '_book_author', sanitize_text_field($_POST['book_author'] ?? ''));
+    update_post_meta($post_id, '_book_year', intval($_POST['book_year'] ?? 0));
+    update_post_meta($post_id, '_book_summary', sanitize_textarea_field($_POST['book_summary'] ?? ''));
+});
 
-    echo '<p><label for="book_genres">Genres:</label><br>';
-    echo '<select name="book_genres[]" multiple style="width: 100%; height: 100px;">';
+// Recommendation API with caching
+function books_fetch_recommendation($title) {
+    $cache_key = 'book_recommend_' . md5($title);
+    if ($cached = get_transient($cache_key)) return $cached;
 
-    foreach ($all_genres as $genre) {
-        $selected = in_array($genre, $selected_genres) ? 'selected' : '';
-        echo '<option value="' . esc_attr($genre) . '" ' . $selected . '>' . esc_html($genre) . '</option>';
-    }
-
-    echo '</select></p>';
-
-    $author = get_post_meta($post->ID, '_book_author', true);
-    $year = get_post_meta($post->ID, '_book_year', true);
-
-    echo '<p><label for="book_author">Author:</label><br>';
-    echo '<input type="text" name="book_author" value="' . esc_attr($author) . '" style="width: 100%;" /></p>';
-
-    echo '<p><label for="book_year">Year Published:</label><br>';
-    echo '<input type="number" name="book_year" value="' . esc_attr($year) . '" style="width: 100%;" /></p>';
-}
-
-function books_save_meta_box($post_id) {
-    if (isset($_POST['book_genres']) && is_array($_POST['book_genres'])) {
-        $genres = array_map('sanitize_text_field', $_POST['book_genres']);
-        update_post_meta($post_id, '_book_genres', $genres);
-    } else {
-        delete_post_meta($post_id, '_book_genres');
-    }
-
-    if (isset($_POST['book_author'])) {
-        update_post_meta($post_id, '_book_author', sanitize_text_field($_POST['book_author']));
-    }
-
-    if (isset($_POST['book_year'])) {
-        update_post_meta($post_id, '_book_year', intval($_POST['book_year']));
-    }
-}
-
-add_action('save_post', 'books_save_meta_box');
-
-// 3. Call Laravel Microservice to Get Book Recommendation
-function books_fetch_recommendation($book_name) {
-    $url = 'https://05fe-174-99-103-62.ngrok-free.app/api/recommendation?title=' . urlencode($book_name);
-
-    $response = wp_remote_get($url);
-
-    if (is_wp_error($response)) {
-        error_log('WP ERROR: ' . $response->get_error_message());
-        return 'No recommendation available (API error)';
-    }
-
-    $body = wp_remote_retrieve_body($response);
+    $url = 'https://05fe-174-99-103-62.ngrok-free.app/api/recommendation?title=' . urlencode($title);
+    $res = wp_remote_get($url);
+    if (is_wp_error($res)) return __('API error', 'books-plugin');
+    $body = wp_remote_retrieve_body($res);
     $data = json_decode($body, true);
+    if (json_last_error() !== JSON_ERROR_NONE || !isset($data['recommendation'])) return __('Invalid response', 'books-plugin');
 
-    error_log('RESPONSE BODY: ' . $body); //
-
-    return isset($data['recommendation']) ? $data['recommendation'] : 'No data returned.';
+    set_transient($cache_key, $data['recommendation'], HOUR_IN_SECONDS);
+    return $data['recommendation'];
 }
 
-// 4. Display Books in Clean Card Layout
-function books_display_books() {
+// Shortcode Display
+add_shortcode('display_books', function () {
     $query = new WP_Query(['post_type' => 'book']);
     ob_start();
-
     if ($query->have_posts()) {
         echo '<div class="books-grid">';
         while ($query->have_posts()) {
             $query->the_post();
-
+            $id = get_the_ID();
             $title = get_the_title();
-            $genres = get_post_meta(get_the_ID(), '_book_genres', true);
-            $genre_text = is_array($genres) ? implode(', ', $genres) : '';
-            $author = get_post_meta(get_the_ID(), '_book_author', true);
-            $year = get_post_meta(get_the_ID(), '_book_year', true);
+            $author = get_post_meta($id, '_book_author', true);
+            $year = get_post_meta($id, '_book_year', true);
+            $genres = get_post_meta($id, '_book_genres', true);
+            $summary = get_post_meta($id, '_book_summary', true);
             $recommendation = books_fetch_recommendation($title);
-
             echo '<div class="book-card">';
+            echo '<div class="card-inner">';
+            echo '<div class="card-front">';
+            echo '<div class="book-cover" style="background-image:url(https://via.placeholder.com/150x220?text=' . urlencode($title) . ');"></div>';
             echo '<h3>' . esc_html($title) . '</h3>';
-
-            if (!empty($author)) {
-                echo '<p><strong>Author:</strong> ' . esc_html($author) . '</p>';
-            }
-
-            if (!empty($genre)) {
-                echo '<p><strong>Genre:</strong> ' . esc_html($genre) . '</p>';
-            }
-
-            if (!empty($genre_text)) {
-                echo '<p><strong>Genres:</strong> ' . esc_html($genre_text) . '</p>';
-            }            
-
-            if (!empty($year)) {
-                echo '<p><strong>Year Published:</strong> ' . esc_html($year) . '</p>';
-            }
-
-            if (!empty($recommendation)) {
-                echo '<p><strong>Recommendation:</strong><br>' . esc_html($recommendation) . '</p>';
-            }
-
-            echo '</div>';
+            echo '<p><strong>' . __('Author:', 'books-plugin') . '</strong> ' . esc_html($author) . '</p>';
+            echo '<p><strong>' . __('Genres:', 'books-plugin') . '</strong> ' . esc_html(is_array($genres) ? implode(', ', $genres) : '') . '</p>';
+            echo '<p><strong>' . __('Year:', 'books-plugin') . '</strong> ' . esc_html($year) . '</p>';
+            echo '</div><div class="card-back">';
+            echo '<p><strong>' . __('Summary:', 'books-plugin') . '</strong><br>' . esc_html($summary) . '</p>';
+            echo '<p><strong>' . __('Recommendation:', 'books-plugin') . '</strong><br>' . esc_html($recommendation) . '</p>';
+            echo '</div></div></div>';
         }
         echo '</div>';
         wp_reset_postdata();
     } else {
-        echo '<p>No books found.</p>';
+        echo '<p>' . __('No books found.', 'books-plugin') . '</p>';
     }
-
     return ob_get_clean();
-}
-add_shortcode('display_books', 'books_display_books');
+});
 
-// 5. Enqueue Styles
-function books_plugin_enqueue_styles() {
+// Enqueue styles
+add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('books-plugin-style', plugin_dir_url(__FILE__) . 'style.css');
-}
-add_action('wp_enqueue_scripts', 'books_plugin_enqueue_styles');
+    wp_enqueue_script('books-flip-script', plugin_dir_url(__FILE__) . 'flip.js', [], null, true);
+});
