@@ -1,37 +1,42 @@
 .books-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 20px;
+  grid-gap: 20px;
   margin-top: 20px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .book-card {
   perspective: 1000px;
+  width: 100%;
+  height: auto;
+  position: relative;
 }
 
 .card-inner {
-  position: relative;
   width: 100%;
-  height: 350px;
   transform-style: preserve-3d;
   transition: transform 0.8s;
 }
 
-.book-card:hover .card-inner {
+.book-card.flipped .card-inner {
   transform: rotateY(180deg);
 }
 
-.card-front, .card-back {
+.card-front,
+.card-back {
   position: absolute;
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   backface-visibility: hidden;
   background: #fff;
   border: 1px solid #ddd;
   border-radius: 8px;
   padding: 20px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-  overflow: auto;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .card-front {
@@ -44,15 +49,22 @@
 
 .book-cover {
   width: 100%;
-  height: 220px;
+  aspect-ratio: 2 / 3;
   background-size: cover;
   background-position: center;
-  margin-bottom: 15px;
   border-radius: 4px;
+  margin-bottom: 15px;
 }
 
 .book-card h3 {
   margin-top: 0;
   font-size: 1.25rem;
   margin-bottom: 10px;
+}
+
+@media (max-width: 600px) {
+  .book-cover {
+    aspect-ratio: auto;
+    height: auto;
+  }
 }
