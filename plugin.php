@@ -82,10 +82,15 @@ add_shortcode('display_books', function () {
             $genres = get_post_meta($id, '_book_genres', true);
             $summary = get_post_meta($id, '_book_summary', true);
             $recommendation = books_fetch_recommendation($title);
+
+            $clean_title = preg_replace('/[^A-Za-z0-9 ]/', '', $title);
+            $cover_text = urlencode(mb_substr($clean_title, 0, 30));
+            $cover_url = "https://via.placeholder.com/150x220?text={$cover_text}";
+
             echo '<div class="book-card">';
             echo '<div class="card-inner">';
             echo '<div class="card-front">';
-            echo '<div class="book-cover" style="background-image:url(https://via.placeholder.com/150x220?text=' . urlencode($title) . ');"></div>';
+            echo '<div class="book-cover" style="background-image:url(' . esc_url($cover_url) . ');"></div>';
             echo '<h3>' . esc_html($title) . '</h3>';
             echo '<p><strong>' . __('Author:', 'books-plugin') . '</strong> ' . esc_html($author) . '</p>';
             echo '<p><strong>' . __('Genres:', 'books-plugin') . '</strong> ' . esc_html(is_array($genres) ? implode(', ', $genres) : '') . '</p>';
